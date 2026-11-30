@@ -1,0 +1,29 @@
+# dory-router configuration. Every path and setting the code needs lives here.
+# Relative paths are resolved against the repository root.
+
+[model]
+# The GGUF file. Download it yourself from
+# https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-GGUF (never commit it).
+path = 'D:\Models\NVIDIA-Nemotron-Labs-Dory1.0-4B-Q5_K_M.gguf'
+
+[server]
+# Dory-capable llama-server, built from source in Stage 1.
+exe = 'third_party\llama.cpp\build\bin\Release\llama-server.exe'
+host = "127.0.0.1"
+port = 8080
+ctx_size = 4096
+
+[loops]
+# Loop counts the router chooses between. Dory supports 1-4.
+counts = [1, 2, 3, 4]
+# "per_loop" (separate KV cache per loop) or "last_loop" (one shared cache).
+# Provisional: chosen from measured VRAM/speed in Stage 1.
+kv_cache_mode = "per_loop"
+
+[sampling]
+# Model-card recommended values. max_tokens is provisional until Stage 2.
+temperature = 1.0
+top_p = 0.95
+top_k = 0
+min_p = 0.0
+max_tokens = 2048

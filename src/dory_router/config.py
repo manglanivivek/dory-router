@@ -1,0 +1,94 @@
+"""Load and validate the project configuration from a TOML file."""
+
+from __future__ import annotations
+
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+if sys.version_info >= (3, 11):
+    import tomllib
+else:
+    import tomli as tomllib
+
+# shortcut: assumes an editable install (`pip install -e .`) run from the repo checkout;
+# switch to a --config CLI flag if this is ever installed as a normal package.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "default.toml"
+SUPPORTED_LOOPS = frozenset({1, 2, 3, 4})  # what Dory's model card allows
+KV_CACHE_MODES = frozenset({"per_loop", "last_loop"})
+
+
+class ConfigError(ValueError):
+    """Raised when the config file is missing a key or has an invalid value."""
+
+
+@dataclass(frozen=True)
+class Config:
+    """All settings the rest of the code reads. Built only via `load_config`."""
+
+    model_path: Path
+    server_exe: Path
+    host: str
+    port: int
+    ctx_size: int
+    loop_counts: tuple[int, ...]
+    kv_cache_mode: str
+    temperature: float
+    top_p: float
+    top_k: int
+    min_p: float
+    max_tokens: int
+
+
+def _get(table: dict[str, Any], section: str, key: str) -> Any:
+    """Return table[section][key] or raise a ConfigError naming the missing key."""
+    try:
+        return table[section][key]
+    except KeyError:
+        raise ConfigError(f"missing config key [{section}] {key}") from None
+
+
+def _resolve(path_str: str) -> Path:
+    """Turn a config path into an absolute path, relative to the repo root."""
+    path = Path(path_str)
+    return path if path.is_absolute() else REPO_ROOT / path
+
+
+def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
+    """Read the TOML file at `path` and return a validated Config.
+
+    Paths are not required to exist yet (the model or server may be set up later);
+    code that uses them checks existence and gives a clear error at that point.
+    """
+    with path.open("rb") as f:
+        raw = tomllib.load(f)
+
+    counts = _get(raw, "loops", "counts")
+    if not isinstance(counts, list):
+        raise ConfigError(f"[loops] counts must be a list like [1, 2, 3, 4], got {counts!r}")
+    loops = tuple(counts)
+    if not loops or not set(loops) <= SUPPORTED_LOOPS or len(set(loops)) != len(loops):
+        raise ConfigError(f"[loops] counts must be distinct values from {{1,2,3,4}}, got {loops}")
+    kv_mode = _get(raw, "loops", "kv_cache_mode")
+    if kv_mode not in KV_CACHE_MODES:
+        raise ConfigError(f"[loops] kv_cache_mode must be one of {sorted(KV_CACHE_MODES)}")
+    port = int(_get(raw, "server", "port"))
+    if not 1 <= port <= 65535:
+        raise ConfigError(f"[server] port out of range: {port}")
+
+    return Config(
+        model_path=_resolve(_get(raw, "model", "path")),
+        server_exe=_resolve(_get(raw, "server", "exe")),
+        host=_get(raw, "server", "host"),
+        port=port,
+        ctx_size=int(_get(raw, "server", "ctx_size")),
+        loop_counts=tuple(sorted(loops)),
+        kv_cache_mode=kv_mode,
+        temperature=float(_get(raw, "sampling", "temperature")),
+        top_p=float(_get(raw, "sampling", "top_p")),
+        top_k=int(_get(raw, "sampling", "top_k")),
+        min_p=float(_get(raw, "sampling", "min_p")),
+        max_tokens=int(_get(raw, "sampling", "max_tokens")),
+    )
