@@ -6,6 +6,10 @@
 # https://huggingface.co/nvidia/NVIDIA-Nemotron-Labs-Dory1.0-4B-GGUF (never commit it).
 path = 'D:\Models\NVIDIA-Nemotron-Labs-Dory1.0-4B-Q5_K_M.gguf'
 
+[paths]
+# Run outputs (server logs, smoke-test and label results). Git-ignored.
+runs_dir = "runs"
+
 [server]
 # Dory-capable llama-server, built from source in Stage 1.
 exe = 'third_party\llama.cpp\build\bin\Release\llama-server.exe'
@@ -17,7 +21,7 @@ ctx_size = 4096
 # Loop counts the router chooses between. Dory supports 1-4.
 counts = [1, 2, 3, 4]
 # "per_loop" (separate KV cache per loop) or "last_loop" (one shared cache).
-# Provisional: chosen from measured VRAM/speed in Stage 1.
+# Chosen in Stage 1 (measured: same speed; per_loop +~190 MiB per extra loop at ctx 4096).
 kv_cache_mode = "per_loop"
 
 [sampling]

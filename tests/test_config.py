@@ -9,6 +9,8 @@ from dory_router.config import REPO_ROOT, ConfigError, load_config
 VALID = """
 [model]
 path = 'MODEL_PATH'
+[paths]
+runs_dir = "runs"
 [server]
 exe = 'third_party\\llama-server.exe'
 host = "127.0.0.1"

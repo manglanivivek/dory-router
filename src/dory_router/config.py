@@ -29,6 +29,7 @@ class Config:
     """All settings the rest of the code reads. Built only via `load_config`."""
 
     model_path: Path
+    runs_dir: Path
     server_exe: Path
     host: str
     port: int
@@ -80,6 +81,7 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
 
     return Config(
         model_path=_resolve(_get(raw, "model", "path")),
+        runs_dir=_resolve(_get(raw, "paths", "runs_dir")),
         server_exe=_resolve(_get(raw, "server", "exe")),
         host=_get(raw, "server", "host"),
         port=port,
