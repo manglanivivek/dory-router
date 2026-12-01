@@ -18,6 +18,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG_PATH = REPO_ROOT / "config" / "default.toml"
 SUPPORTED_LOOPS = frozenset({1, 2, 3, 4})  # what Dory's model card allows
 KV_CACHE_MODES = frozenset({"per_loop", "last_loop"})
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "::1", "localhost"})
 
 
 class ConfigError(ValueError):
@@ -75,22 +76,30 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     kv_mode = _get(raw, "loops", "kv_cache_mode")
     if kv_mode not in KV_CACHE_MODES:
         raise ConfigError(f"[loops] kv_cache_mode must be one of {sorted(KV_CACHE_MODES)}")
+    host = _get(raw, "server", "host")
+    # llama-server has no authentication, so it must never listen beyond this machine.
+    if host not in LOOPBACK_HOSTS:
+        raise ConfigError(f"[server] host must be one of {sorted(LOOPBACK_HOSTS)}, got {host!r}")
     port = int(_get(raw, "server", "port"))
     if not 1 <= port <= 65535:
         raise ConfigError(f"[server] port out of range: {port}")
+    ctx_size = int(_get(raw, "server", "ctx_size"))
+    max_tokens = int(_get(raw, "sampling", "max_tokens"))
+    if not 0 < max_tokens < ctx_size:
+        raise ConfigError(f"[sampling] max_tokens ({max_tokens}) must be > 0 and < ctx_size")
 
     return Config(
         model_path=_resolve(_get(raw, "model", "path")),
         runs_dir=_resolve(_get(raw, "paths", "runs_dir")),
         server_exe=_resolve(_get(raw, "server", "exe")),
-        host=_get(raw, "server", "host"),
+        host=host,
         port=port,
-        ctx_size=int(_get(raw, "server", "ctx_size")),
+        ctx_size=ctx_size,
         loop_counts=tuple(sorted(loops)),
         kv_cache_mode=kv_mode,
         temperature=float(_get(raw, "sampling", "temperature")),
         top_p=float(_get(raw, "sampling", "top_p")),
         top_k=int(_get(raw, "sampling", "top_k")),
         min_p=float(_get(raw, "sampling", "min_p")),
-        max_tokens=int(_get(raw, "sampling", "max_tokens")),
+        max_tokens=max_tokens,
     )

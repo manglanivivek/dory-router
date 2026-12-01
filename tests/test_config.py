@@ -57,7 +57,9 @@ def test_valid_config(tmp_path: Path) -> None:
         ("counts = [4, 1, 2]", "counts = [1, 1]", "counts"),
         ('"per_loop"', '"every_loop"', "kv_cache_mode"),
         ("port = 8080", "port = 70000", "port"),
+        ('host = "127.0.0.1"', 'host = "0.0.0.0"', "host"),  # never expose the server
         ("max_tokens = 2048", "", "max_tokens"),
+        ("max_tokens = 2048", "max_tokens = 4096", "max_tokens"),  # == ctx_size, no room
     ],
 )
 def test_invalid_config(tmp_path: Path, old: str, new: str, message: str) -> None:

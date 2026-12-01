@@ -15,7 +15,8 @@ runs_dir = "runs"
 exe = 'third_party\llama.cpp\build\bin\Release\llama-server.exe'
 host = "127.0.0.1"
 port = 8080
-ctx_size = 4096
+# Prompt + up to max_tokens must fit. Chosen in Stage 2 (max_tokens 4096).
+ctx_size = 8192
 
 [loops]
 # Loop counts the router chooses between. Dory supports 1-4.
@@ -25,9 +26,11 @@ counts = [1, 2, 3, 4]
 kv_cache_mode = "per_loop"
 
 [sampling]
-# Model-card recommended values. max_tokens is provisional until Stage 2.
+# Model-card recommended values (temperature 1.0, top_p 0.95). Each request also gets a fixed
+# per-question seed so runs are reproducible. Reasoning (thinking) is on.
+# max_tokens 4096 chosen in Stage 2; an answer cut off at this limit counts as wrong.
 temperature = 1.0
 top_p = 0.95
 top_k = 0
 min_p = 0.0
-max_tokens = 2048
+max_tokens = 4096

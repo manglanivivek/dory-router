@@ -17,8 +17,8 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | Stage | What | Status |
 |---|---|---|
 | 0 | Repo scaffold and config | done |
-| 1 | llama.cpp + Dory setup, smoke test | todo |
-| 2 | Client and loop control | todo |
+| 1 | llama.cpp + Dory setup, smoke test | done |
+| 2 | Client and loop control | done |
 | 3 | Datasets and graders | todo |
 | 4 | Label generation and splits | todo |
 | 5 | Baselines | todo |
@@ -70,6 +70,19 @@ Stock llama.cpp cannot load Dory yet: a winget build (b12843) fails with `unknow
    ```
 
 **Windows Smart App Control** blocks unsigned executables, including a llama-server you compile yourself, and it has no per-app exception. If it is enforcing, launching the server fails with "An Application Control policy has blocked this file". Your options are to turn Smart App Control off or to build inside WSL2 instead.
+
+## Running Dory
+
+Once llama.cpp is built and `config/default.toml` points at your model:
+
+```powershell
+python scripts/ask.py "What is 17*23?" --loops 1 2 3 4   # one question at each loop count
+python scripts/smoke_test.py                              # VRAM + speed per loop count and KV mode
+```
+
+`ask.py` restarts llama-server automatically for each loop count (the loop count is fixed when the model loads) and prints the answer, output/reasoning tokens, latency and mean token log-probability.
+
+Run settings (in `config/default.toml`): reasoning on, temperature 1.0 / top_p 0.95 as on the model card, a fixed per-question seed for reproducibility, `max_tokens` 4096 with a 8192-token context, and `per_loop` KV cache. The server only listens on localhost (it has no authentication).
 
 Verify the model download against the model card's hash:
 ```powershell

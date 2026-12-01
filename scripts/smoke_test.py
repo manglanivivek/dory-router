@@ -15,11 +15,11 @@ import json
 import subprocess
 import sys
 import threading
-import time
-import urllib.request
+from dataclasses import asdict, replace
 from datetime import datetime
 from typing import Any
 
+from dory_router.client import DoryClient
 from dory_router.config import KV_CACHE_MODES, Config, load_config
 from dory_router.server import LlamaServer
 
@@ -63,51 +63,21 @@ class PeakVram:
         self._thread.join()
 
 
-def chat(base_url: str, cfg: Config, max_tokens: int) -> dict[str, Any]:
-    """Send PROMPT to the OpenAI-compatible endpoint and return the JSON response."""
-    body = {
-        "model": "dory",
-        "messages": [{"role": "user", "content": PROMPT}],
-        "temperature": cfg.temperature,
-        "top_p": cfg.top_p,
-        "max_tokens": max_tokens,
-        "seed": 0,
-    }
-    req = urllib.request.Request(
-        f"{base_url}/v1/chat/completions",
-        data=json.dumps(body).encode(),
-        headers={"Content-Type": "application/json"},
-    )
-    with urllib.request.urlopen(req, timeout=900) as resp:
-        result: dict[str, Any] = json.load(resp)
-    return result
-
-
-def run_one(cfg: Config, loops: int, kv_mode: str, max_tokens: int) -> dict[str, Any]:
+def run_one(cfg: Config, loops: int, kv_mode: str) -> dict[str, Any]:
     """Start the server for one setting, ask PROMPT once, and collect measurements."""
     baseline = gpu_mem_used_mib()
     with LlamaServer(cfg, loops=loops, kv_mode=kv_mode) as server:
         loaded = gpu_mem_used_mib()
         with PeakVram() as vram:
-            t0 = time.perf_counter()
-            resp = chat(server.base_url, cfg, max_tokens)
-            wall_s = time.perf_counter() - t0
-    msg = resp["choices"][0]["message"]
-    timings = resp.get("timings", {})
+            completion = DoryClient(cfg, server.base_url, loops).complete(PROMPT, seed=0)
+    peak = max(vram.peak, loaded)
     return {
-        "loops": loops,
         "kv_mode": kv_mode,
         "vram_baseline_mib": baseline,
         "vram_loaded_mib": loaded,
-        "vram_peak_mib": max(vram.peak, loaded),
-        "vram_dory_peak_mib": max(vram.peak, loaded) - baseline,
-        "output_tokens": timings.get("predicted_n"),
-        "gen_tok_per_s": timings.get("predicted_per_second"),
-        "prompt_tok_per_s": timings.get("prompt_per_second"),
-        "wall_s": round(wall_s, 2),
-        "finish_reason": resp["choices"][0].get("finish_reason"),
-        "reasoning": msg.get("reasoning_content") or "",
-        "answer": msg.get("content") or "",
+        "vram_peak_mib": peak,
+        "vram_dory_peak_mib": peak - baseline,
+        **asdict(completion),
     }
 
 
@@ -119,6 +89,7 @@ def main() -> None:
     parser.add_argument("--kv-modes", nargs="+", default=sorted(KV_CACHE_MODES))
     parser.add_argument("--max-tokens", type=int, default=cfg.max_tokens)
     args = parser.parse_args()
+    cfg = replace(cfg, max_tokens=args.max_tokens)
 
     out_dir = cfg.runs_dir / "smoke"
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -128,7 +99,7 @@ def main() -> None:
     for kv_mode in args.kv_modes:
         for loops in args.loops:
             print(f"--- kv_mode={kv_mode} loops={loops} ---", flush=True)
-            r = run_one(cfg, loops, kv_mode, args.max_tokens)
+            r = run_one(cfg, loops, kv_mode)
             results.append(r)
             # Save after every run so a late crash keeps the earlier measurements.
             out_path.write_text(json.dumps(results, indent=2), encoding="utf-8")
@@ -139,11 +110,13 @@ def main() -> None:
             )
             print("answer:", r["answer"].strip()[-300:] or "<empty>", flush=True)
 
-    print(f"\n{'kv_mode':<10}{'loops':>6}{'VRAM MiB':>10}{'tokens':>8}{'tok/s':>8}{'wall s':>8}")
+    print(
+        f"\n{'kv_mode':<10}{'loops':>6}{'VRAM MiB':>10}{'tokens':>8}{'tok/s':>8}{'latency s':>11}"
+    )
     for r in results:
         print(
             f"{r['kv_mode']:<10}{r['loops']:>6}{r['vram_dory_peak_mib']:>10}"
-            f"{r['output_tokens']:>8}{r['gen_tok_per_s']:>8.1f}{r['wall_s']:>8}"
+            f"{r['output_tokens']:>8}{r['gen_tok_per_s']:>8.1f}{r['latency_s']:>11.1f}"
         )
     print(f"\nsaved {out_path}")
 
