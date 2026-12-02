@@ -11,6 +11,7 @@ VALID = """
 path = 'MODEL_PATH'
 [paths]
 runs_dir = "runs"
+raw_data_dir = "data/raw"
 [server]
 exe = 'third_party\\llama-server.exe'
 host = "127.0.0.1"
@@ -25,6 +26,8 @@ top_p = 0.95
 top_k = 0
 min_p = 0.0
 max_tokens = 2048
+[data]
+subset_seed = 0
 """
 
 

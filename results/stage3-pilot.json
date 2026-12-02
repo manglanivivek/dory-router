@@ -1,0 +1,157 @@
+{
+  "cells": {
+    "gsm8k/loops1": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 3601.9,
+      "mean_latency_s": 138.4091,
+      "grade_methods": {
+        "boxed": 10
+      }
+    },
+    "gsm8k/loops2": {
+      "n": 10,
+      "accuracy": 0.9,
+      "cutoffs": 1,
+      "mean_output_tokens": 3811,
+      "mean_latency_s": 215.9641,
+      "grade_methods": {
+        "boxed": 9,
+        "cutoff": 1
+      }
+    },
+    "gsm8k/loops3": {
+      "n": 10,
+      "accuracy": 0.9,
+      "cutoffs": 1,
+      "mean_output_tokens": 3488.5,
+      "mean_latency_s": 259.3524,
+      "grade_methods": {
+        "boxed": 9,
+        "cutoff": 1
+      }
+    },
+    "gsm8k/loops4": {
+      "n": 10,
+      "accuracy": 0.9,
+      "cutoffs": 1,
+      "mean_output_tokens": 3648.8,
+      "mean_latency_s": 335.87239999999997,
+      "grade_methods": {
+        "boxed": 9,
+        "cutoff": 1
+      }
+    },
+    "humaneval/loops1": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4741.8,
+      "mean_latency_s": 185.2236,
+      "grade_methods": {
+        "tests": 10
+      }
+    },
+    "humaneval/loops2": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4398.2,
+      "mean_latency_s": 249.5294,
+      "grade_methods": {
+        "tests": 10
+      }
+    },
+    "humaneval/loops3": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 5031.5,
+      "mean_latency_s": 373.569,
+      "grade_methods": {
+        "tests": 10
+      }
+    },
+    "humaneval/loops4": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4974,
+      "mean_latency_s": 438.04,
+      "grade_methods": {
+        "tests": 10
+      }
+    },
+    "math500/loops1": {
+      "n": 10,
+      "accuracy": 0.7,
+      "cutoffs": 2,
+      "mean_output_tokens": 4924.9,
+      "mean_latency_s": 191.1252,
+      "grade_methods": {
+        "cutoff": 2,
+        "exact": 7,
+        "no_match": 1
+      }
+    },
+    "math500/loops2": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4718.1,
+      "mean_latency_s": 267.717,
+      "grade_methods": {
+        "exact": 10
+      }
+    },
+    "math500/loops3": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4763,
+      "mean_latency_s": 352.02209999999997,
+      "grade_methods": {
+        "exact": 10
+      }
+    },
+    "math500/loops4": {
+      "n": 10,
+      "accuracy": 1.0,
+      "cutoffs": 0,
+      "mean_output_tokens": 4572,
+      "mean_latency_s": 420.0042,
+      "grade_methods": {
+        "exact": 10
+      }
+    }
+  },
+  "seconds_per_question_all_loops": {
+    "gsm8k": 949.6,
+    "math500": 1230.9,
+    "humaneval": 1246.4
+  },
+  "estimated_hours": {
+    "small": 91.1,
+    "medium": 182.2,
+    "large": 291.3
+  },
+  "plans": {
+    "small": {
+      "gsm8k": 150,
+      "math500": 100,
+      "humaneval": 50
+    },
+    "medium": {
+      "gsm8k": 300,
+      "math500": 200,
+      "humaneval": 100
+    },
+    "large": {
+      "gsm8k": 500,
+      "math500": 300,
+      "humaneval": 164
+    }
+  },
+  "command": "python scripts/pilot.py --n 10"
+}

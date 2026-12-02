@@ -31,6 +31,7 @@ class Config:
 
     model_path: Path
     runs_dir: Path
+    raw_data_dir: Path
     server_exe: Path
     host: str
     port: int
@@ -42,6 +43,7 @@ class Config:
     top_k: int
     min_p: float
     max_tokens: int
+    subset_seed: int
 
 
 def _get(table: dict[str, Any], section: str, key: str) -> Any:
@@ -91,6 +93,7 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     return Config(
         model_path=_resolve(_get(raw, "model", "path")),
         runs_dir=_resolve(_get(raw, "paths", "runs_dir")),
+        raw_data_dir=_resolve(_get(raw, "paths", "raw_data_dir")),
         server_exe=_resolve(_get(raw, "server", "exe")),
         host=host,
         port=port,
@@ -102,4 +105,5 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
         top_k=int(_get(raw, "sampling", "top_k")),
         min_p=float(_get(raw, "sampling", "min_p")),
         max_tokens=max_tokens,
+        subset_seed=int(_get(raw, "data", "subset_seed")),
     )

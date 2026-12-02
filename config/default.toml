@@ -9,14 +9,17 @@ path = 'D:\Models\NVIDIA-Nemotron-Labs-Dory1.0-4B-Q5_K_M.gguf'
 [paths]
 # Run outputs (server logs, smoke-test and label results). Git-ignored.
 runs_dir = "runs"
+# Downloaded benchmark files (pinned versions, hash-checked). Git-ignored, never committed.
+raw_data_dir = "data/raw"
 
 [server]
 # Dory-capable llama-server, built from source in Stage 1.
 exe = 'third_party\llama.cpp\build\bin\Release\llama-server.exe'
 host = "127.0.0.1"
 port = 8080
-# Prompt + up to max_tokens must fit. Chosen in Stage 2 (max_tokens 4096).
-ctx_size = 8192
+# Prompt + up to max_tokens must fit (prompts are a few hundred tokens). Raised in Stage 3
+# with max_tokens 8192.
+ctx_size = 12288
 
 [loops]
 # Loop counts the router chooses between. Dory supports 1-4.
@@ -28,9 +31,15 @@ kv_cache_mode = "per_loop"
 [sampling]
 # Model-card recommended values (temperature 1.0, top_p 0.95). Each request also gets a fixed
 # per-question seed so runs are reproducible. Reasoning (thinking) is on.
-# max_tokens 4096 chosen in Stage 2; an answer cut off at this limit counts as wrong.
+# max_tokens: 4096 in Stage 2, raised to 8192 in Stage 3 after the pilot cut off 13 of 27
+# loop-1 answers at 4096. An answer cut off at this limit counts as wrong.
 temperature = 1.0
 top_p = 0.95
 top_k = 0
 min_p = 0.0
-max_tokens = 4096
+max_tokens = 8192
+
+[data]
+# Seed for picking question subsets. Subsets are prefixes of one fixed shuffle, so a bigger
+# subset always contains a smaller one (pilot questions are reused, not re-run).
+subset_seed = 0

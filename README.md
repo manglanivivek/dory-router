@@ -19,7 +19,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 0 | Repo scaffold and config | done |
 | 1 | llama.cpp + Dory setup, smoke test | done |
 | 2 | Client and loop control | done |
-| 3 | Datasets and graders | todo |
+| 3 | Datasets and graders | done |
 | 4 | Label generation and splits | todo |
 | 5 | Baselines | todo |
 | 6 | Router | todo |
@@ -82,13 +82,52 @@ python scripts/smoke_test.py                              # VRAM + speed per loo
 
 `ask.py` restarts llama-server automatically for each loop count (the loop count is fixed when the model loads) and prints the answer, output/reasoning tokens, latency and mean token log-probability.
 
-Run settings (in `config/default.toml`): reasoning on, temperature 1.0 / top_p 0.95 as on the model card, a fixed per-question seed for reproducibility, `max_tokens` 4096 with a 8192-token context, and `per_loop` KV cache. The server only listens on localhost (it has no authentication).
+Run settings (in `config/default.toml`): reasoning on, temperature 1.0 / top_p 0.95 as on the model card, a fixed per-question seed for reproducibility, `max_tokens` 8192 with a 12288-token context, and `per_loop` KV cache. The server only listens on localhost (it has no authentication).
 
 Verify the model download against the model card's hash:
 ```powershell
 (Get-FileHash D:\Models\NVIDIA-Nemotron-Labs-Dory1.0-4B-Q5_K_M.gguf -Algorithm SHA256).Hash
 # 96080BE49FFD67B916018B7BDEF8C484762576FB52780E10AB98AC4978A660E0
 ```
+
+## Datasets and graders
+
+| Dataset | Source (pinned commit, SHA-256 checked on download) | Size | How an answer is graded |
+|---|---|---|---|
+| GSM8K | [openai/grade-school-math](https://github.com/openai/grade-school-math) test set | 1319 | Last `\boxed{}` (or last number) equals the gold number exactly |
+| MATH-500 | [HuggingFaceH4/MATH-500](https://huggingface.co/datasets/HuggingFaceH4/MATH-500) | 500 | `\boxed{}` answer matches after LaTeX normalisation, with a guarded SymPy fallback for equivalent forms |
+| HumanEval | [openai/human-eval](https://github.com/openai/human-eval) | 164 | The function passes the official tests |
+
+Any answer cut off at `max_tokens` counts as wrong.
+
+The datasets are downloaded into `data/raw/` (git-ignored) and never committed. Subsets are prefixes of one fixed shuffle (MATH-500 is balanced across difficulty levels), so a bigger subset always contains the smaller one.
+
+**HumanEval runs model-written code.** Each program runs in a separate Python process with:
+- isolated mode and a throwaway working directory;
+- a minimal environment, so tokens and other secrets in your shell are not visible;
+- network calls disabled;
+- a 10 s timeout that kills the whole process tree.
+
+A test only passes if the program reaches the end of the tests, so code that calls `sys.exit(0)` early fails. This limits damage but is **not a real sandbox**, so only run it on a machine you're fine taking that risk on.
+
+Checks behind the graders:
+- every gold answer grades as correct (GSM8K 1319/1319, MATH-500 500/500);
+- all 164 canonical HumanEval solutions pass;
+- a `return None` stub passes none.
+
+### Pilot: 10 questions per dataset at every loop count
+
+Command: `python scripts/pilot.py --n 10`. Results are in [`results/stage3-pilot.json`](results/stage3-pilot.json).
+
+| Dataset | Loop 1 | Loop 2 | Loop 3 | Loop 4 | Mean time per answer (loop 1 → 4) |
+|---|---|---|---|---|---|
+| GSM8K | 10/10 | 9/10 | 9/10 | 9/10 | 138 s → 336 s |
+| MATH-500 | 7/10 | 10/10 | 10/10 | 10/10 | 191 s → 420 s |
+| HumanEval | 10/10 | 10/10 | 10/10 | 10/10 | 185 s → 438 s |
+
+- **The one GSM8K miss** at loops 2–4 was an answer cut off at 8192 tokens.
+- **Two of the three MATH-500 misses** at loop 1 were cut off. The first try with `max_tokens` 4096 cut off 13 of 27 loop-1 answers, which is why the limit is 8192.
+- **These are 30 questions, so they show cost, not accuracy.** Running all four loop counts costs about 16–21 minutes per question on an RTX 4060 Laptop GPU.
 
 ## Model and licences
 
