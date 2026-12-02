@@ -44,6 +44,10 @@ class Config:
     min_p: float
     max_tokens: int
     subset_seed: int
+    work_s: float
+    rest_s: float
+    pause_at_c: int
+    resume_at_c: int
 
 
 def _get(table: dict[str, Any], section: str, key: str) -> Any:
@@ -89,6 +93,16 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
     max_tokens = int(_get(raw, "sampling", "max_tokens"))
     if not 0 < max_tokens < ctx_size:
         raise ConfigError(f"[sampling] max_tokens ({max_tokens}) must be > 0 and < ctx_size")
+    work_h = float(_get(raw, "pacing", "work_hours"))
+    rest_h = float(_get(raw, "pacing", "rest_hours"))
+    pause_at_c = int(_get(raw, "pacing", "pause_at_c"))
+    resume_at_c = int(_get(raw, "pacing", "resume_at_c"))
+    if work_h <= 0:
+        raise ConfigError(f"[pacing] work_hours must be > 0, got {work_h}")
+    if rest_h < 0:
+        raise ConfigError(f"[pacing] rest_hours must be >= 0, got {rest_h}")
+    if not resume_at_c < pause_at_c:
+        raise ConfigError(f"[pacing] resume_at_c ({resume_at_c}) must be below pause_at_c")
 
     return Config(
         model_path=_resolve(_get(raw, "model", "path")),
@@ -106,4 +120,8 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
         min_p=float(_get(raw, "sampling", "min_p")),
         max_tokens=max_tokens,
         subset_seed=int(_get(raw, "data", "subset_seed")),
+        work_s=work_h * 3600,
+        rest_s=rest_h * 3600,
+        pause_at_c=pause_at_c,
+        resume_at_c=resume_at_c,
     )

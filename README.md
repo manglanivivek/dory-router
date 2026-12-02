@@ -20,7 +20,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 1 | llama.cpp + Dory setup, smoke test | done |
 | 2 | Client and loop control | done |
 | 3 | Datasets and graders | done |
-| 4 | Label generation and splits | todo |
+| 4 | Label generation and splits | running |
 | 5 | Baselines | todo |
 | 6 | Router | todo |
 | 7 | Evaluation | todo |

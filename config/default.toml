@@ -43,3 +43,12 @@ max_tokens = 8192
 # Seed for picking question subsets. Subsets are prefixes of one fixed shuffle, so a bigger
 # subset always contains a smaller one (pilot questions are reused, not re-run).
 subset_seed = 0
+
+[pacing]
+# Long runs on a laptop GPU (Stage 4 decision, for the heat): work this long, then rest at least
+# this long and continue once the GPU has cooled. Before every answer, a GPU at or above
+# pause_at_c waits until it is down to resume_at_c. Temperatures come from nvidia-smi.
+work_hours = 5.0
+rest_hours = 1.0
+pause_at_c = 83
+resume_at_c = 70

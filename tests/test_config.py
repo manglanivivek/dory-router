@@ -28,6 +28,11 @@ min_p = 0.0
 max_tokens = 2048
 [data]
 subset_seed = 0
+[pacing]
+work_hours = 5.0
+rest_hours = 1.0
+pause_at_c = 83
+resume_at_c = 70
 """
 
 
@@ -63,6 +68,9 @@ def test_valid_config(tmp_path: Path) -> None:
         ('host = "127.0.0.1"', 'host = "0.0.0.0"', "host"),  # never expose the server
         ("max_tokens = 2048", "", "max_tokens"),
         ("max_tokens = 2048", "max_tokens = 4096", "max_tokens"),  # == ctx_size, no room
+        ("resume_at_c = 70", "resume_at_c = 90", "resume_at_c"),  # must cool below the pause
+        ("work_hours = 5.0", "work_hours = 0", "work_hours"),
+        ("rest_hours = 1.0", "rest_hours = -1", "rest_hours"),
     ],
 )
 def test_invalid_config(tmp_path: Path, old: str, new: str, message: str) -> None:
