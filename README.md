@@ -2,7 +2,7 @@
 
 An adaptive loop-count router for NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B.
 
-> **Status: work in progress.** No results yet. Every number in this README will come from a real run, along with the command that produced it.
+> **Status: work in progress.** Router labels are done; baselines and the router are next. Every number in this README will come from a real run, along with the command that produced it.
 
 > This is an independent personal project. It is **not affiliated with, endorsed by or sponsored by NVIDIA**.
 
@@ -20,7 +20,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 1 | llama.cpp + Dory setup, smoke test | done |
 | 2 | Client and loop control | done |
 | 3 | Datasets and graders | done |
-| 4 | Label generation and splits | running |
+| 4 | Label generation and splits | done |
 | 5 | Baselines | todo |
 | 6 | Router | todo |
 | 7 | Evaluation | todo |
@@ -128,6 +128,33 @@ Command: `python scripts/pilot.py --n 10`. Results are in [`results/stage3-pilot
 - **The one GSM8K miss** at loops 2–4 was an answer cut off at 8192 tokens.
 - **Two of the three MATH-500 misses** at loop 1 were cut off. The first try with `max_tokens` 4096 cut off 13 of 27 loop-1 answers, which is why the limit is 8192.
 - **These are 30 questions, so they show cost, not accuracy.** Running all four loop counts costs about 16–21 minutes per question on an RTX 4060 Laptop GPU.
+
+## Labels and splits
+
+Each question's **label** is the cheapest loop count that answered it correctly. A question that was wrong at every loop count is **unsolved**.
+
+**Splits.** 650 questions, fixed once with a seed and saved in [`results/stage4-splits.json`](results/stage4-splits.json) before any training:
+- 400 train, 100 val, 150 test;
+- each split is 60% MATH-500 (balanced across its 5 levels), 20% GSM8K and 20% HumanEval.
+
+**How the labels were made:**
+- **Train/val** questions ran loop 1 → 4 and stopped at the first correct answer, which is enough to know the label.
+- **Test** questions ran at all four loop counts, so baselines can be measured honestly.
+- The 120 Stage 3 pilot answers were reused, since they used the same settings.
+
+**Command:** `python scripts/run_labels.py --reuse runs/pilot/pilot.jsonl` (later restarts drop `--reuse`). Results are in [`results/stage4-labels.json`](results/stage4-labels.json).
+
+| Split | Loop 1 | Loop 2 | Loop 3 | Loop 4 | Unsolved |
+|---|---|---|---|---|---|
+| Train (400) | 312 | 17 | 12 | 5 | 54 |
+| Val (100) | 79 | 4 | 1 | 4 | 12 |
+| Test (150) | 126 | 9 | 2 | 3 | 10 |
+
+- **Cost:** 1,372 answers, 113.9 GPU hours on an RTX 4060 Laptop GPU.
+- **Cut-offs:** 338 answers (25%) hit the 8,192-token limit and count as wrong. Every claim in this project holds only under that token budget.
+- **Loop 1 is enough for most questions:** 78% of train and 84% of test. That makes "always loop 1" a strong baseline, and only 34 training questions need loops 2–4.
+
+**Laptop-friendly runs.** The run works in 5-hour blocks with 1-hour rests, and pauses whenever the GPU reaches 83 °C until it cools to 70 °C. These settings live under `[pacing]` in `config/default.toml`. The GPU temperature is saved with every answer; it averaged 78 °C, and the highest reading taken before an answer was 82 °C. The run is resumable, so it survived a Windows Update restart without losing any finished answers.
 
 ## Model and licences
 
