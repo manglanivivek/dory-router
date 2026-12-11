@@ -2,7 +2,7 @@
 
 An adaptive loop-count router for NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B.
 
-> **Status: work in progress.** Router labels are done; baselines and the router are next. Every number in this README will come from a real run, along with the command that produced it.
+> **Status: work in progress.** Labels and baselines are done; the router is next. Every number in this README will come from a real run, along with the command that produced it.
 
 > This is an independent personal project. It is **not affiliated with, endorsed by or sponsored by NVIDIA**.
 
@@ -21,7 +21,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 2 | Client and loop control | done |
 | 3 | Datasets and graders | done |
 | 4 | Label generation and splits | done |
-| 5 | Baselines | todo |
+| 5 | Baselines | done |
 | 6 | Router | todo |
 | 7 | Evaluation | todo |
 | 8 | Packaging | todo |
@@ -155,6 +155,28 @@ Each question's **label** is the cheapest loop count that answered it correctly.
 - **Loop 1 is enough for most questions:** 78% of train and 84% of test. That makes "always loop 1" a strong baseline, and only 34 training questions need loops 2–4.
 
 **Laptop-friendly runs.** The run works in 5-hour blocks with 1-hour rests, and pauses whenever the GPU reaches 83 °C until it cools to 70 °C. These settings live under `[pacing]` in `config/default.toml`. The GPU temperature is saved with every answer; it averaged 78 °C, and the highest reading taken before an answer was 82 °C. The run is resumable, so it survived a Windows Update restart without losing any finished answers.
+
+## Baselines
+
+These are the reference routers the real router has to beat. They are scored on the 150 test questions, using the saved answers at every loop count, so no model calls are needed.
+
+**Compute** = loop count × output tokens: the shared block runs once per loop for every generated token. Cut-off answers count with all the tokens they used. It's shown as a share of always-4.
+
+**Command:** `python scripts/baselines.py`. Results, including a per-dataset breakdown, are in [`results/stage5-baselines.json`](results/stage5-baselines.json).
+
+| Router | Correct | Accuracy | Compute | GPU hours | Cut-offs |
+|---|---|---|---|---|---|
+| Always loop 1 | 126/150 | 84.0% | 26.5% | 7.5 | 21 |
+| Always loop 2 | 131/150 | 87.3% | 51.0% | 10.5 | 16 |
+| Always loop 3 | 134/150 | 89.3% | 76.8% | 13.4 | 14 |
+| Always loop 4 | 137/150 | 91.3% | 100% | 16.5 | 12 |
+| Random (expected) | 132/150 | 88.0% | 63.6% | 12.0 | 15.8 |
+| Oracle (perfect router) | 140/150 | 93.3% | 31.4% | 8.0 | 9 |
+
+- **More loops do help:** 11 more questions right at loop 4 than at loop 1.
+- **A perfect router would beat always-4 with about a third of the compute.** That's an upper bound, not a result; the real router comes in Stage 6.
+- **Higher loop counts get cut off less often** (21 → 12), so the 8,192-token cap does not unfairly penalise loop 4 here.
+- **150 questions is a small test set:** one question is 0.7 percentage points.
 
 ## Model and licences
 
