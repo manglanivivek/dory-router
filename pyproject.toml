@@ -11,6 +11,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
+    "scikit-learn>=1.3",  # the Stage 6 router (TF-IDF + logistic regression)
     "tomli>=2.0; python_version < '3.11'",
     "sympy>=1.12",  # symbolic fallback in the MATH grader
     "antlr4-python3-runtime==4.11.*",  # sympy's LaTeX parser needs exactly this version
@@ -38,5 +39,5 @@ strict = true
 files = ["src", "scripts"]
 
 [[tool.mypy.overrides]]
-module = ["sympy", "sympy.*"]  # sympy ships no type information
+module = ["sympy", "sympy.*", "sklearn", "sklearn.*"]  # no type information shipped
 ignore_missing_imports = true

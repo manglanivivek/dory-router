@@ -48,6 +48,8 @@ class Config:
     rest_s: float
     pause_at_c: int
     resume_at_c: int
+    cv_folds: int
+    max_accuracy_drop_pts: float
 
 
 def _get(table: dict[str, Any], section: str, key: str) -> Any:
@@ -103,6 +105,12 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
         raise ConfigError(f"[pacing] rest_hours must be >= 0, got {rest_h}")
     if not resume_at_c < pause_at_c:
         raise ConfigError(f"[pacing] resume_at_c ({resume_at_c}) must be below pause_at_c")
+    cv_folds = int(_get(raw, "router", "cv_folds"))
+    max_drop = float(_get(raw, "router", "max_accuracy_drop_pts"))
+    if cv_folds < 2:
+        raise ConfigError(f"[router] cv_folds must be >= 2, got {cv_folds}")
+    if max_drop < 0:
+        raise ConfigError(f"[router] max_accuracy_drop_pts must be >= 0, got {max_drop}")
 
     return Config(
         model_path=_resolve(_get(raw, "model", "path")),
@@ -124,4 +132,6 @@ def load_config(path: Path = DEFAULT_CONFIG_PATH) -> Config:
         rest_s=rest_h * 3600,
         pause_at_c=pause_at_c,
         resume_at_c=resume_at_c,
+        cv_folds=cv_folds,
+        max_accuracy_drop_pts=max_drop,
     )

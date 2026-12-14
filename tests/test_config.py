@@ -33,6 +33,9 @@ work_hours = 5.0
 rest_hours = 1.0
 pause_at_c = 83
 resume_at_c = 70
+[router]
+cv_folds = 5
+max_accuracy_drop_pts = 1.0
 """
 
 
@@ -71,6 +74,8 @@ def test_valid_config(tmp_path: Path) -> None:
         ("resume_at_c = 70", "resume_at_c = 90", "resume_at_c"),  # must cool below the pause
         ("work_hours = 5.0", "work_hours = 0", "work_hours"),
         ("rest_hours = 1.0", "rest_hours = -1", "rest_hours"),
+        ("cv_folds = 5", "cv_folds = 1", "cv_folds"),
+        ("max_accuracy_drop_pts = 1.0", "max_accuracy_drop_pts = -1", "max_accuracy_drop"),
     ],
 )
 def test_invalid_config(tmp_path: Path, old: str, new: str, message: str) -> None:

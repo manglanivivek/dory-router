@@ -52,3 +52,10 @@ work_hours = 5.0
 rest_hours = 1.0
 pause_at_c = 83
 resume_at_c = 70
+
+[router]
+# Stage 6. Settings are tuned by k-fold cross-validation on train+val (never on test).
+cv_folds = 5
+# The tuned router is the cheapest one whose estimated accuracy stays within this many
+# percentage points of always-max-loops ("same accuracy" target, fixed before seeing test).
+max_accuracy_drop_pts = 1.0

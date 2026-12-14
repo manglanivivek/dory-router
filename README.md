@@ -2,7 +2,7 @@
 
 An adaptive loop-count router for NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B.
 
-> **Status: work in progress.** Labels and baselines are done; the router is next. Every number in this README will come from a real run, along with the command that produced it.
+> **Status: work in progress.** Labels, baselines and the router are done; evaluation (confidence ranges, charts) is next. Every number in this README will come from a real run, along with the command that produced it.
 
 > This is an independent personal project. It is **not affiliated with, endorsed by or sponsored by NVIDIA**.
 
@@ -22,7 +22,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 3 | Datasets and graders | done |
 | 4 | Label generation and splits | done |
 | 5 | Baselines | done |
-| 6 | Router | todo |
+| 6 | Router | done |
 | 7 | Evaluation | todo |
 | 8 | Packaging | todo |
 
@@ -177,6 +177,36 @@ These are the reference routers the real router has to beat. They are scored on 
 - **A perfect router would beat always-4 with about a third of the compute.** That's an upper bound, not a result; the real router comes in Stage 6.
 - **Higher loop counts get cut off less often** (21 → 12), so the 8,192-token cap does not unfairly penalise loop 4 here.
 - **150 questions is a small test set:** one question is 0.7 percentage points.
+
+## Router
+
+Every router runs loop 1 by default and decides when to **escalate**, meaning send a question to a higher loop count. Two signals are tried, alone and together:
+
+- **Text:** a small classifier (TF-IDF word patterns + question length → logistic regression) reads the question and estimates the chance that loop 1 is not enough. Unsolved questions count as "not enough". Questions above a threshold go straight to the higher loop count.
+- **Length cascade:** run loop 1. If its answer reaches N tokens, stop it and redo the question at the higher loop count. The aborted loop-1 tokens still count as compute.
+
+**Tuning never touches test.** Each router's settings (escalation loop, threshold, N) are chosen by 5-fold cross-validation on the 500 train+val questions. The rule is to take the cheapest setting whose estimated accuracy stays within 1 percentage point of always-4. That 1-point target was set in `[router]` in `config/default.toml` before test was scored. Train/val answers above a question's label were never run (early-stop), so for tuning only they are assumed correct, with the same length as the label answer. Test is scored once, with real answers.
+
+**Command:** `python scripts/train_router.py` (about 10 s, no GPU). Results are in [`results/stage6-router.json`](results/stage6-router.json).
+
+| Router (test) | Correct | Accuracy | Compute | GPU hours | Escalated |
+|---|---|---|---|---|---|
+| **Length cascade** | **137/150** | **91.3%** | **49.4%** | **11.3** | 21 |
+| Text + cascade | 137/150 | 91.3% | 50.5% | 11.4 | 23 |
+| Text only | 135/150 | 90.0% | 82.6% | 14.4 | 100 |
+| Always loop 4 | 137/150 | 91.3% | 100% | 16.5 | – |
+| Always loop 1 | 126/150 | 84.0% | 26.5% | 7.5 | – |
+| Oracle | 140/150 | 93.3% | 31.4% | 8.0 | – |
+
+- **The length cascade matches always-4 on test (137/150) with 49.4% of its compute**, about 51% less, and about 32% fewer GPU hours. The rule it settled on is simple: run loop 1, and redo the question at loop 4 only when loop 1 hits the 8,192-token cap.
+- **The text signal adds nothing.** On its own it is close to always-3 in both accuracy and cost (cross-validated AUC 0.71). Combined with the cascade, it only escalated 2 more questions, with no extra correct answers.
+- **Why the cascade works:** most loop-1 failures are runaway answers. On train+val, 90 of the 109 loop-1 failures were cut off at the token cap, and running out of budget is a visible signal.
+
+**Limits:**
+- The result is tied to the **8,192-token budget**. The cap is what turns a runaway answer into a signal, so a different budget would change both the cap and the savings.
+- An escalated question is answered twice (loop 1 until the cap, then loop 4), so its wait is longer than always-4's. That's 21 of 150 test questions; total GPU time still falls. GPU hours for aborted answers are estimated in proportion to tokens.
+- "Same accuracy" means the same count on 150 questions. Confidence ranges come in Stage 7.
+- 7 test questions were right at some loop count but wrong at a higher one, so "more loops never hurts", which the tuning estimate assumes, is only roughly true.
 
 ## Model and licences
 

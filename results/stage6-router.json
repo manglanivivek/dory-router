@@ -1,0 +1,131 @@
+{
+ "text_features": "question text (TF-IDF words, 1-2 grams) + log length",
+ "text_target": "needs more than loop 1 (unsolved counts as yes)",
+ "text_cv_auc_train_val": 0.707,
+ "max_accuracy_drop_pts": 1.0,
+ "settings": {
+  "text": {
+   "escalate_to": 4,
+   "text_threshold": 0.3034,
+   "abort_at_tokens": null
+  },
+  "cascade": {
+   "escalate_to": 4,
+   "text_threshold": null,
+   "abort_at_tokens": 8192
+  },
+  "combined": {
+   "escalate_to": 4,
+   "text_threshold": 0.8147,
+   "abort_at_tokens": 8192
+  }
+ },
+ "cv_estimate_train_val": {
+  "text": {
+   "correct": 429,
+   "n": 500,
+   "accuracy_pct": 85.8,
+   "compute_pct_of_max": 83.2,
+   "gpu_hours": 74.89,
+   "cutoffs": 53,
+   "escalated": 355
+  },
+  "cascade": {
+   "correct": 430,
+   "n": 500,
+   "accuracy_pct": 86.0,
+   "compute_pct_of_max": 53.8,
+   "gpu_hours": 44.47,
+   "cutoffs": 50,
+   "escalated": 90
+  },
+  "combined": {
+   "correct": 430,
+   "n": 500,
+   "accuracy_pct": 86.0,
+   "compute_pct_of_max": 53.6,
+   "gpu_hours": 44.25,
+   "cutoffs": 50,
+   "escalated": 92
+  }
+ },
+ "test": {
+  "text": {
+   "correct": 135,
+   "n": 150,
+   "accuracy_pct": 90.0,
+   "compute_pct_of_max": 82.6,
+   "gpu_hours": 14.4,
+   "cutoffs": 14,
+   "escalated": 100
+  },
+  "cascade": {
+   "correct": 137,
+   "n": 150,
+   "accuracy_pct": 91.3,
+   "compute_pct_of_max": 49.4,
+   "gpu_hours": 11.32,
+   "cutoffs": 10,
+   "escalated": 21
+  },
+  "combined": {
+   "correct": 137,
+   "n": 150,
+   "accuracy_pct": 91.3,
+   "compute_pct_of_max": 50.5,
+   "gpu_hours": 11.42,
+   "cutoffs": 10,
+   "escalated": 23
+  },
+  "always-1": {
+   "correct": 126,
+   "n": 150,
+   "accuracy_pct": 84.0,
+   "compute_pct_of_max": 26.5,
+   "gpu_hours": 7.54,
+   "cutoffs": 21
+  },
+  "always-2": {
+   "correct": 131,
+   "n": 150,
+   "accuracy_pct": 87.3,
+   "compute_pct_of_max": 51.0,
+   "gpu_hours": 10.49,
+   "cutoffs": 16
+  },
+  "always-3": {
+   "correct": 134,
+   "n": 150,
+   "accuracy_pct": 89.3,
+   "compute_pct_of_max": 76.8,
+   "gpu_hours": 13.44,
+   "cutoffs": 14
+  },
+  "always-4": {
+   "correct": 137,
+   "n": 150,
+   "accuracy_pct": 91.3,
+   "compute_pct_of_max": 100.0,
+   "gpu_hours": 16.53,
+   "cutoffs": 12
+  },
+  "random": {
+   "correct": 132.0,
+   "n": 150,
+   "accuracy_pct": 88.0,
+   "compute_pct_of_max": 63.6,
+   "gpu_hours": 12.0,
+   "cutoffs": 15.75
+  },
+  "oracle": {
+   "correct": 140,
+   "n": 150,
+   "accuracy_pct": 93.3,
+   "compute_pct_of_max": 31.4,
+   "gpu_hours": 8.03,
+   "cutoffs": 9
+  }
+ },
+ "test_monotone_breaks": 7,
+ "command": "python scripts/train_router.py"
+}
