@@ -1,0 +1,56 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "dory-router: the length cascade",
+    "locale": "en",
+    "quality_profile": "showcase",
+    "output": "cascade-flow.html",
+    "repository": {
+      "url": "https://github.com/manglanivivek/dory-router",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "f7032df702ed2cb1c3003963f63da6f239b2dae9"
+    },
+    "legend": {
+      "entries": {
+        "external": { "label": "Input" },
+        "backend": { "label": "Dory run" },
+        "security": { "label": "Router check" },
+        "frontend": { "label": "Output" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "cheap", "label": "Every question" },
+    { "id": "escalate", "label": "Only when loop 1 runs out", "variant": "exception" }
+  ],
+  "mainPath": ["question", "loop1", "capcheck", "answer"],
+  "nodes": [
+    { "id": "question", "lane": "cheap", "col": 0, "type": "external", "label": "Question", "sublabel": "math or code" },
+    { "id": "loop1", "lane": "cheap", "col": 1, "type": "backend", "label": "Dory, loop 1", "sublabel": "up to 8,192 tokens", "tag": "cheapest",
+      "sources": [{ "path": "src/dory_router/router.py", "line": 103, "end_line": 104, "label": "run loop 1" }] },
+    { "id": "capcheck", "lane": "cheap", "col": 2, "type": "security", "icon": "decision", "label": "Hit the cap?", "sublabel": "8,192 tokens",
+      "sources": [{ "path": "src/dory_router/router.py", "line": 105, "label": "abort check" }] },
+    { "id": "answer", "lane": "cheap", "col": 3, "type": "frontend", "icon": "success", "label": "Answer", "sublabel": "graded once",
+      "sources": [{ "path": "src/dory_router/router.py", "line": 108, "label": "keep loop 1" }] },
+    { "id": "loop4", "lane": "escalate", "col": 2, "type": "backend", "label": "Dory, loop 4", "sublabel": "start again", "tag": "4x per token",
+      "sources": [{ "path": "src/dory_router/router.py", "line": 105, "end_line": 107, "label": "escalate to loop 4" }] }
+  ],
+  "edges": [
+    { "id": "ask", "from": "question", "to": "loop1", "variant": "default" },
+    { "id": "check", "from": "loop1", "to": "capcheck", "variant": "default" },
+    { "id": "finished", "from": "capcheck", "to": "answer", "label": "no: keep it", "variant": "emphasis" },
+    { "id": "abort", "from": "capcheck", "to": "loop4", "label": "yes: abort", "variant": "security", "role": "branch" },
+    { "id": "redo", "from": "loop4", "to": "answer", "variant": "default", "role": "return" }
+  ],
+  "cards": [
+    { "dot": "cyan", "title": "Test, 150 questions, 8K budget", "items": [
+      "137/150 correct, same as always loop 4",
+      "49.4% of always-4 compute",
+      "21 questions escalated" ] },
+    { "dot": "amber", "title": "Honest limits", "items": [
+      "Aborted loop-1 tokens still count as compute",
+      "At 16K tokens: 1.3 points behind always-4" ] }
+  ]
+}

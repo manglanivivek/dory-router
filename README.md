@@ -27,6 +27,10 @@ Dory is a *looped* model: one shared block of layers can run 1, 2, 3 or 4 times 
 
 The router keeps Dory frozen. It starts every question at loop 1 and watches one signal: **did the answer run out of tokens?** A runaway answer is the clearest sign that loop 1 is struggling. Only then is the question redone at loop 4.
 
+![The length cascade: run loop 1; if it hits the 8,192-token cap, abort and redo the question at loop 4](assets/cascade-flow.svg)
+
+The same flow as a Mermaid diagram (drawn with [Archify](https://github.com/tt-a1i/archify) above; its source is [`assets/cascade-flow.archify.json`](assets/cascade-flow.archify.json)):
+
 ```mermaid
 flowchart LR
     Q["Question"] --> L1["Dory, loop 1<br/>(up to 8,192 tokens)"]
