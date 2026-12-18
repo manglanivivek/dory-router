@@ -1,30 +1,53 @@
 # dory-router
 
-An adaptive loop-count router for NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B.
-
-> **Status: work in progress.** Labels, baselines, the router and evaluation are done; packaging is next. Every number in this README will come from a real run, along with the command that produced it.
+Run NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B, with fewer loops when a question doesn't need more.
 
 > This is an independent personal project. It is **not affiliated with, endorsed by or sponsored by NVIDIA**.
 
-## The idea
+## Result
 
-Dory is a *looped* model: one shared block of layers can run 1, 2, 3 or 4 times per token. You choose the loop count at inference time. More loops cost more compute and usually give better answers. Not every question needs 4 loops, though.
+**Under an 8,192-token budget, a simple length cascade matches always-4-loops accuracy on 150 held-out test questions, using 49% of the compute.**
 
-dory-router keeps Dory frozen and trains a tiny classifier that predicts, for each query, the **cheapest loop count that still answers correctly**. The goal is to measure whether this can match always-4-loops accuracy with less compute. Whether it can is an open question until we have the data.
+![Accuracy vs compute on 150 test questions](results/stage7-accuracy-vs-compute.png)
 
-## Project stages
+| Test (150 questions, 8K budget) | Correct | Compute | GPU hours |
+|---|---|---|---|
+| Always loop 1 | 126 (84.0%) | 26.5% | 7.5 |
+| **Length cascade** | **137 (91.3%)** | **49.4%** | **11.3** |
+| Always loop 4 | 137 (91.3%) | 100% | 16.5 |
+| Oracle (perfect router, not real) | 140 (93.3%) | 31.4% | 8.0 |
 
-| Stage | What | Status |
+- **How sure:** a paired bootstrap (10,000 resamples) puts the accuracy gap at 0.0 points, with a 95% range of −2.7 to +2.7, and compute at 41–58% of always-4.
+- **The catch, at 16K tokens:** with a bigger budget, the same cascade is 1.3 points behind always-4 (range −3.3 to 0.0) at 52% compute, and plain loop 1 reaches 94%. See [the 16K re-check](#re-check-with-a-16384-token-budget).
+- Every number comes from a real run on an RTX 4060 Laptop GPU, with the command that produced it.
+
+## How it works
+
+Dory is a *looped* model: one shared block of layers can run 1, 2, 3 or 4 times per token. You choose the loop count when the model loads. More loops cost more compute and usually give better answers, but most questions don't need them: loop 1 already solves 84% of the test set.
+
+The router keeps Dory frozen. It starts every question at loop 1 and watches one signal: **did the answer run out of tokens?** A runaway answer is the clearest sign that loop 1 is struggling. Only then is the question redone at loop 4.
+
+```mermaid
+flowchart LR
+    Q["Question"] --> L1["Dory, loop 1<br/>(up to 8,192 tokens)"]
+    L1 -->|"finished"| A["Answer"]
+    L1 -->|"hit the 8,192-token cap"| L4["Dory, loop 4<br/>(start again)"]
+    L4 --> A
+```
+
+The aborted loop-1 tokens still count as compute. A text classifier that guessed difficulty from the question itself was also tried; it added nothing (see [Router](#router)).
+
+## Reproduce
+
+| Step | Command | Needs GPU? |
 |---|---|---|
-| 0 | Repo scaffold and config | done |
-| 1 | llama.cpp + Dory setup, smoke test | done |
-| 2 | Client and loop control | done |
-| 3 | Datasets and graders | done |
-| 4 | Label generation and splits | done |
-| 5 | Baselines | done |
-| 6 | Router | done |
-| 7 | Evaluation | done |
-| 8 | Packaging | todo |
+| Run Dory on all 650 questions to make the labels | `python scripts/run_labels.py` | yes, about 114 h |
+| Baselines | `python scripts/baselines.py` | no |
+| Tune and test the router | `python scripts/train_router.py` | no, about 10 s |
+| Evaluation, ranges and chart | `python scripts/evaluate.py` | no, under a minute |
+| 16K-budget re-check | `python scripts/recheck_budget.py` | yes, about 6.4 h |
+
+Every number above is saved in `results/`. The model's answers (`runs/`) are too large to commit, so the no-GPU steps need a local labels run first. The sections below explain each step.
 
 ## Quick start (development)
 
@@ -212,9 +235,7 @@ Every router runs loop 1 by default and decides when to **escalate**, meaning se
 
 **Command:** `python scripts/evaluate.py` (under a minute, no GPU). Results are in [`results/stage7-eval.json`](results/stage7-eval.json).
 
-**Headline: under an 8,192-token budget, the length cascade matches always-4 accuracy on test with 49% of its compute.**
-
-![Accuracy vs compute on 150 test questions](results/stage7-accuracy-vs-compute.png)
+The headline and chart are at the top of this README.
 
 ### How sure is that?
 
@@ -269,6 +290,20 @@ The cascade relies on the token cap, so the cap matters. The 33 test answers tha
 **Limits:**
 - Only the test questions were re-run at 16K, so the router was not re-tuned for that budget.
 - 150 test questions: one question is 0.7 points.
+
+## Project stages
+
+| Stage | What | Status |
+|---|---|---|
+| 0 | Repo scaffold and config | done |
+| 1 | llama.cpp + Dory setup, smoke test | done |
+| 2 | Client and loop control | done |
+| 3 | Datasets and graders | done |
+| 4 | Label generation and splits | done |
+| 5 | Baselines | done |
+| 6 | Router | done |
+| 7 | Evaluation | done |
+| 8 | Packaging | done |
 
 ## Model and licences
 
