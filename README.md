@@ -2,7 +2,7 @@
 
 An adaptive loop-count router for NVIDIA's looped LLM, Nemotron-Labs Dory 1.0 4B.
 
-> **Status: work in progress.** Labels, baselines and the router are done; evaluation (confidence ranges, charts) is next. Every number in this README will come from a real run, along with the command that produced it.
+> **Status: work in progress.** Labels, baselines, the router and evaluation are done; packaging is next. Every number in this README will come from a real run, along with the command that produced it.
 
 > This is an independent personal project. It is **not affiliated with, endorsed by or sponsored by NVIDIA**.
 
@@ -23,7 +23,7 @@ dory-router keeps Dory frozen and trains a tiny classifier that predicts, for ea
 | 4 | Label generation and splits | done |
 | 5 | Baselines | done |
 | 6 | Router | done |
-| 7 | Evaluation | todo |
+| 7 | Evaluation | done |
 | 8 | Packaging | todo |
 
 ## Quick start (development)
@@ -33,7 +33,7 @@ Windows, Python 3.10+:
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[dev,eval]"
 pytest
 ```
 
@@ -205,8 +205,70 @@ Every router runs loop 1 by default and decides when to **escalate**, meaning se
 **Limits:**
 - The result is tied to the **8,192-token budget**. The cap is what turns a runaway answer into a signal, so a different budget would change both the cap and the savings.
 - An escalated question is answered twice (loop 1 until the cap, then loop 4), so its wait is longer than always-4's. That's 21 of 150 test questions; total GPU time still falls. GPU hours for aborted answers are estimated in proportion to tokens.
-- "Same accuracy" means the same count on 150 questions. Confidence ranges come in Stage 7.
+- "Same accuracy" means the same count on 150 questions. Stage 7 adds confidence ranges and a 16K-budget re-check.
 - 7 test questions were right at some loop count but wrong at a higher one, so "more loops never hurts", which the tuning estimate assumes, is only roughly true.
+
+## Evaluation
+
+**Command:** `python scripts/evaluate.py` (under a minute, no GPU). Results are in [`results/stage7-eval.json`](results/stage7-eval.json).
+
+**Headline: under an 8,192-token budget, the length cascade matches always-4 accuracy on test with 49% of its compute.**
+
+![Accuracy vs compute on 150 test questions](results/stage7-accuracy-vs-compute.png)
+
+### How sure is that?
+
+A **paired bootstrap** resamples the 150 test questions 10,000 times (seed 0). Both routers are scored on the same resampled questions each time, and the middle 95% of the results gives the range.
+
+| Cascade vs always-4 (8K budget) | Observed | 95% range |
+|---|---|---|
+| Accuracy gap | 0.0 points | −2.7 to +2.7 |
+| Compute | 49.4% | 41.0% to 58.0% |
+| GPU time | 68.5% | 59.8% to 77.4% |
+
+- **The saving is solid:** even at the pessimistic end, the cascade uses 58% of always-4's compute.
+- **"Same accuracy" means no measurable loss, not proven equal.** Each router gets 2 questions right that the other misses. 150 questions rule out a gap larger than about ±3 points.
+
+### Per dataset (8K budget)
+
+Compute is relative to always-4 on that dataset.
+
+| Dataset | Always-1 | Cascade | Always-4 |
+|---|---|---|---|
+| GSM8K (30) | 27, 24.5% | 29, 35.5% | 29 |
+| MATH-500 (90) | 73, 26.5% | 79, 54.6% | 79 |
+| HumanEval (30) | 26, 28.5% | 29, 46.6% | 29 |
+
+### Where the cascade misses (13 of 150)
+
+| Why | Count |
+|---|---|
+| Cut off at every loop count (7 MATH-500, HumanEval/32) | 8 |
+| Wrong at every loop count | 2 |
+| Loop 1 finished early but wrong, so no escalation (loop 4 would have been right) | 2 |
+| Escalated, but loop 4 was cut off (loop 3 would have been right) | 1 |
+
+The per-question list, with the correct answer for each, is in `cascade_failures_8k` in the results file. 10 of the 13 could not be fixed by any loop count under this budget.
+
+### Re-check with a 16,384-token budget
+
+The cascade relies on the token cap, so the cap matters. The 33 test answers that were cut off at 8K (21 at loop 1, 12 at loop 4) were re-run with a 16,384-token cap, using the same seed and sampling. **Command:** `python scripts/recheck_budget.py` (6.4 GPU hours), then `python scripts/evaluate.py`.
+
+| Test, 16K budget | Correct | Compute | Gap vs always-4 (95% range) |
+|---|---|---|---|
+| Always-1 | 141 (94.0%) | 26.8% | – |
+| Always-4 | 145 (96.7%) | 100% | – |
+| **Cascade, Stage 6 setting** (loop 1 gives up at 8K, loop 4 gets 16K) | 143 (95.3%) | 52.2% | −1.3 points (−3.3 to 0.0) |
+| Cascade, loop 1 also gets 16K | 142 (94.7%) | 33.0% | −2.0 points (−4.7 to 0.0) |
+
+- **Most cut-offs were unfinished, not wrong:** 23 of the 33 re-runs are now correct, and 6 still hit 16K.
+- **At 16K, the cascade is slightly behind always-4.** Always-4 is never wrong where the cascade is right. The ranges reach 0, so 150 questions cannot confirm a loss, but "same accuracy" holds only under the 8K budget.
+- **With more room, loop 1 alone gets close:** 94% at about a quarter of the compute. Much of loop 4's edge at 8K came from loop 1 running out of tokens.
+- **Not perfectly repeatable:** 30 of 33 re-runs began with the same 2,000 characters as the original run. The other 3 took a different path despite the same seed.
+
+**Limits:**
+- Only the test questions were re-run at 16K, so the router was not re-tuned for that budget.
+- 150 test questions: one question is 0.7 points.
 
 ## Model and licences
 

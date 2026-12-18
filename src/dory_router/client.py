@@ -16,8 +16,8 @@ from dory_router.config import Config
 from dory_router.server import LlamaServer
 
 THINK_END = "</think>"
-# Worst case: 8192 tokens at ~11 tok/s (4 loops) is ~12 min; leave generous headroom.
-REQUEST_TIMEOUT_S = 1800
+# Worst case: 16384 tokens (Stage 7 re-check) at ~10 tok/s (4 loops) is ~27 min; leave headroom.
+REQUEST_TIMEOUT_S = 3600
 
 
 class ClientError(RuntimeError):

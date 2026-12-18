@@ -19,6 +19,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["ruff>=0.6", "pytest>=8", "mypy>=1.10"]
+eval = ["matplotlib>=3.8"]  # Stage 7 chart (scripts/evaluate.py)
 
 [tool.setuptools.packages.find]
 where = ["src"]
